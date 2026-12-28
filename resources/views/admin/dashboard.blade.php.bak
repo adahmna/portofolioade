@@ -1,0 +1,246 @@
+@extends('admin.layout')
+@section('judul', 'Dashboard')
+@section('isi')
+@php
+    $semua = \App\Models\Project::latest('updated_at')->get();
+    $namaBulan = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    $tren = [];
+    for ($i = 5; $i >= 0; $i--) {
+        $d = now()->startOfMonth()->subMonths($i);
+        $tren[] = ['label' => $namaBulan[$d->month - 1].' '.$d->format('y'), 'n' => \App\Models\Message::whereYear('created_at', $d->year)->whereMonth('created_at', $d->month)->count()];
+    }
+    $tek = $semua->flatMap(fn ($p) => array_map('trim', explode(',', $p->teknologi)))->countBy()->sortDesc();
+    $web = $semua->filter(fn ($p) => \Illuminate\Support\Str::contains($p->teknologi, ['Laravel', 'Next.js']))->count();
+    $hariMinggu = array_fill(0, 7, 0);
+    foreach (\App\Models\Message::pluck('created_at') as $t) { if ($t) { $hariMinggu[$t->timezone('Asia/Jakarta')->dayOfWeek]++; } }
+    $kartu = [
+        ['Total Proyek', $proyek, 'fa-folder-open', '#27a9e3', '#4f8cff', ''],
+        ['Pesan Masuk', $pesan, 'fa-envelope', '#7c5cff', '#b06bff', ''],
+        ['Pesan Hari Ini', $hariIni, 'fa-bell', '#ff8a4c', '#f8694a', ''],
+        ['Teknologi', $tek->count(), 'fa-code', '#20c997', '#12a67b', ''],
+    ];
+    $dataJs = [
+        'tren' => $tren,
+        'jenis' => ['label' => ['Website', 'Aplikasi'], 'data' => [$web, $semua->count() - $web]],
+        'tek' => ['label' => $tek->take(5)->keys(), 'data' => $tek->take(5)->values()],
+        'hari' => ['label' => ['Minggu','Senin','Selasa','Rabu','Kamis',"Jum'at",'Sabtu'], 'data' => $hariMinggu],
+    ];
+@endphp
+<style>
+.dx { --dx-ease: cubic-bezier(.22, 1, .36, 1); }
+.dx * { box-sizing: border-box; }
+.dx-hero { position: relative; overflow: hidden; border-radius: 18px; padding: 26px 28px; color: #fff; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; background: linear-gradient(120deg, #1b2330, #27407a, #7c5cff, #27a9e3); background-size: 300% 300%; animation: dxBg 12s ease infinite, dxIn .7s var(--dx-ease) both; box-shadow: 0 14px 36px rgba(39, 64, 122, .35); }
+.dx-blob { position: absolute; border-radius: 50%; filter: blur(2px); opacity: .22; background: #fff; animation: dxFloat 9s ease-in-out infinite; pointer-events: none; }
+.dx-blob.b1 { width: 160px; height: 160px; right: -30px; top: -50px; }
+.dx-blob.b2 { width: 90px; height: 90px; right: 28%; bottom: -30px; animation-delay: -3s; }
+.dx-blob.b3 { width: 60px; height: 60px; left: 38%; top: 10px; animation-delay: -6s; }
+.dx-hero h2 { margin: 6px 0 2px; font-weight: 800; font-size: 26px; color: #fff; position: relative; }
+.dx-hero p { margin: 0; opacity: .85; font-size: 13px; position: relative; }
+.dx-live { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; letter-spacing: 2px; background: rgba(255, 255, 255, .16); padding: 4px 10px; border-radius: 20px; position: relative; }
+.dx-live i { width: 8px; height: 8px; border-radius: 50%; background: #3dffb0; animation: dxPulse 1.6s ease-out infinite; }
+.dx-clock { text-align: right; position: relative; }
+.dx-clock #dxJam { font-size: 34px; font-weight: 800; letter-spacing: 2px; font-variant-numeric: tabular-nums; }
+.dx-clock #dxTgl { font-size: 12px; opacity: .85; }
+
+.dx-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 18px; }
+.dx-stat { position: relative; overflow: hidden; border-radius: 16px; padding: 18px; color: #fff; background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: 0 10px 26px rgba(31, 45, 61, .18); transition: transform .3s var(--dx-ease), box-shadow .3s ease; }
+.dx-stat:hover { transform: translateY(-6px) scale(1.02); box-shadow: 0 18px 38px rgba(31, 45, 61, .28); }
+.dx-stat::after { content: ""; position: absolute; width: 120px; height: 120px; right: -30px; bottom: -40px; border-radius: 50%; background: rgba(255, 255, 255, .16); transition: transform .5s var(--dx-ease); }
+.dx-stat:hover::after { transform: scale(1.5); }
+.dx-stat .ik { width: 44px; height: 44px; border-radius: 12px; background: rgba(255, 255, 255, .2); display: flex; align-items: center; justify-content: center; font-size: 20px; animation: dxBob 3.2s ease-in-out infinite; }
+.dx-stat .nilai { margin-top: 14px; font-size: 26px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; word-break: break-all; }
+.dx-stat .label { font-size: 12px; opacity: .9; letter-spacing: .5px; margin-top: 2px; }
+
+.dx-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; margin-top: 18px; }
+.dx-card { background: #fff; border-radius: 16px; padding: 18px; box-shadow: 0 6px 22px rgba(31, 45, 61, .08); transition: transform .3s var(--dx-ease), box-shadow .3s ease; min-width: 0; }
+.dx-card:hover { transform: translateY(-4px); box-shadow: 0 14px 32px rgba(31, 45, 61, .14); }
+.dx-card h5 { margin: 0 0 12px; font-size: 14px; font-weight: 700; color: #1b2330; display: flex; align-items: center; gap: 8px; }
+.dx-card h5 i { color: #27a9e3; }
+.c8 { grid-column: span 8; } .c4 { grid-column: span 4; } .c6 { grid-column: span 6; } .c7 { grid-column: span 7; } .c5 { grid-column: span 5; } .c12 { grid-column: span 12; }
+.dx-chart { position: relative; height: 270px; }
+.dx-kosong { height: 100%; display: flex; align-items: center; justify-content: center; color: #a0a8b8; font-size: 13px; }
+
+.dx-list { list-style: none; margin: 0; padding: 0; }
+.dx-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f0f2f6; font-size: 13px; }
+.dx-list li:last-child { border-bottom: 0; }
+.dx-list .kiri { min-width: 0; }
+.dx-list .kode { font-weight: 700; color: #1b2330; }
+.dx-list .waktu { font-size: 11px; color: #9aa3b5; }
+.dx-badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; color: #fff; white-space: nowrap; }
+.dx-stok { width: 100%; }
+.dx-stok .baris { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
+.dx-bar { height: 7px; border-radius: 6px; background: #eef1f6; overflow: hidden; margin-bottom: 14px; }
+.dx-bar span { display: block; height: 100%; width: 0; border-radius: 6px; transition: width 1.2s var(--dx-ease); }
+
+.dx-rv { opacity: 0; transform: translateY(26px); transition: opacity .7s var(--dx-ease), transform .7s var(--dx-ease); transition-delay: var(--d, 0ms); }
+.dx-rv.on { opacity: 1; transform: none; }
+
+@keyframes dxBg { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes dxFloat { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-18px, 22px); } }
+@keyframes dxPulse { 0% { box-shadow: 0 0 0 0 rgba(61, 255, 176, .7); } 100% { box-shadow: 0 0 0 10px rgba(61, 255, 176, 0); } }
+@keyframes dxBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes dxIn { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 991px) { .dx-stats { grid-template-columns: repeat(2, 1fr); } .c8, .c4, .c6, .c7, .c5 { grid-column: span 12; } }
+@media (max-width: 480px) { .dx-stats { grid-template-columns: 1fr 1fr; gap: 10px; } .dx-stat .nilai { font-size: 19px; } .dx-hero h2 { font-size: 20px; } .dx-clock #dxJam { font-size: 26px; } .dx-clock { text-align: left; } }
+@media (prefers-reduced-motion: reduce) { .dx *, .dx *::before, .dx *::after { animation: none !important; transition: none !important; } .dx-rv { opacity: 1; transform: none; } }
+</style>
+
+<div class="dx">
+    <div class="dx-hero">
+        <div class="dx-blob b1"></div><div class="dx-blob b2"></div><div class="dx-blob b3"></div>
+        <div>
+            <span class="dx-live"><i></i> LIVE</span>
+            <h2>Halo, {{ auth()->user()->name }} 👋</h2>
+            <p>Ringkasan portofolio Anda hari ini</p>
+        </div>
+        <div class="dx-clock"><div id="dxJam">--:--:--</div><div id="dxTgl"></div></div>
+    </div>
+
+    <div class="dx-stats">
+        @foreach ($kartu as $i => $k)
+        <div class="dx-stat dx-rv" style="--c1:{{ $k[3] }};--c2:{{ $k[4] }};--d:{{ $i * 90 }}ms">
+            <div class="ik"><i class="fas {{ $k[2] }}"></i></div>
+            <div class="nilai"><span>{{ $k[5] }}</span><span class="dx-count" data-n="{{ (int) $k[1] }}">0</span></div>
+            <div class="label">{{ $k[0] }}</div>
+        </div>
+        @endforeach
+    </div>
+
+    <div class="dx-grid">
+        <div class="dx-card c8 dx-rv" style="--d:100ms">
+            <h5><i class="fas fa-chart-line"></i> Pesan 6 Bulan Terakhir</h5>
+            <div class="dx-chart"><canvas id="cTren"></canvas></div>
+        </div>
+        <div class="dx-card c4 dx-rv" style="--d:180ms">
+            <h5><i class="fas fa-chart-pie"></i> Jenis Proyek</h5>
+            <div class="dx-chart"><canvas id="cStatus"></canvas></div>
+        </div>
+        <div class="dx-card c6 dx-rv" style="--d:120ms">
+            <h5><i class="fas fa-fire"></i> Teknologi Terbanyak</h5>
+            <div class="dx-chart"><canvas id="cTerlaris"></canvas></div>
+        </div>
+        <div class="dx-card c6 dx-rv" style="--d:200ms">
+            <h5><i class="fas fa-layer-group"></i> Pesan per Hari</h5>
+            <div class="dx-chart"><canvas id="cKategori"></canvas></div>
+        </div>
+        <div class="dx-card c7 dx-rv" style="--d:120ms">
+            <h5><i class="fas fa-clock-rotate-left"></i> Pesan Terbaru</h5>
+            <ul class="dx-list">
+                @forelse ($pesanBaru as $m)
+                <li><div class="kiri"><div class="kode">{{ $m->nama }}</div><div class="waktu">{{ optional($m->created_at)->diffForHumans() }}</div></div><span>{{ \Illuminate\Support\Str::limit($m->pesan, 40) }}</span></li>
+                @empty
+                <li><div class="dx-kosong" style="width:100%;height:60px">Belum ada pesan</div></li>
+                @endforelse
+            </ul>
+        </div>
+        <div class="dx-card c5 dx-rv" style="--d:120ms">
+            <h5><i class="fas fa-folder"></i> Proyek Terbaru</h5>
+            <ul class="dx-list">
+                @forelse ($semua->take(5) as $p)
+                <li><div class="kiri"><div class="kode">{{ $p->judul }}</div><div class="waktu">{{ $p->teknologi }}</div></div></li>
+                @empty
+                <li><div class="dx-kosong" style="width:100%;height:60px">Belum ada proyek</div></li>
+                @endforelse
+            </ul>
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+    var D = @json($dataJs);
+    var kurangGerak = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // jam & tanggal live
+    var hari = ['Minggu','Senin','Selasa','Rabu','Kamis',"Jum'at",'Sabtu'];
+    var bln = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    function jam() {
+        var n = new Date(), p = function (x) { return String(x).padStart(2, '0'); };
+        document.getElementById('dxJam').textContent = p(n.getHours()) + ':' + p(n.getMinutes()) + ':' + p(n.getSeconds());
+        document.getElementById('dxTgl').textContent = hari[n.getDay()] + ', ' + n.getDate() + ' ' + bln[n.getMonth()] + ' ' + n.getFullYear();
+    }
+    jam(); setInterval(jam, 1000);
+
+    // hitung naik
+    function hitung(el) {
+        var t = parseInt(el.getAttribute('data-n'), 10) || 0;
+        if (kurangGerak || t === 0) { el.textContent = t.toLocaleString('id-ID'); return; }
+        var mulai = null, dur = 1400;
+        function langkah(ts) {
+            if (mulai === null) mulai = ts;
+            var p = Math.min((ts - mulai) / dur, 1), e = 1 - Math.pow(1 - p, 4);
+            el.textContent = Math.round(t * e).toLocaleString('id-ID');
+            if (p < 1) requestAnimationFrame(langkah);
+        }
+        requestAnimationFrame(langkah);
+    }
+
+    // muncul saat terlihat
+    var io = new IntersectionObserver(function (es) {
+        es.forEach(function (en) {
+            if (!en.isIntersecting) return;
+            var el = en.target; el.classList.add('on'); io.unobserve(el);
+            el.querySelectorAll('.dx-count').forEach(hitung);
+            el.querySelectorAll('.dx-bar span').forEach(function (b) { b.style.width = b.getAttribute('data-w') + '%'; });
+        });
+    }, { threshold: .15 });
+    document.querySelectorAll('.dx-rv').forEach(function (el) { io.observe(el); });
+
+    // grafik
+    function kosong(id) {
+        var c = document.getElementById(id);
+        c.parentElement.innerHTML = '<div class="dx-kosong">Belum ada data</div>';
+    }
+    function total(a) { return (a || []).reduce(function (x, y) { return x + Number(y); }, 0); }
+    if (typeof Chart === 'undefined') {
+        ['cTren', 'cStatus', 'cTerlaris', 'cKategori'].forEach(kosong);
+        return;
+    }
+    Chart.defaults.font.family = 'inherit';
+    Chart.defaults.animation.duration = kurangGerak ? 0 : 1400;
+    Chart.defaults.animation.easing = 'easeOutQuart';
+    var palet = ['#27a9e3', '#7c5cff', '#ff8a4c', '#20c997', '#ef5350', '#ffb22b', '#4f8cff', '#b06bff'];
+
+// tren
+    var tN = D.tren.map(function (x) { return x.n; });
+    if (total(tN) === 0) { kosong('cTren'); } else {
+        new Chart(document.getElementById('cTren'), {
+            type: 'bar',
+            data: { labels: D.tren.map(function (x) { return x.label; }), datasets: [{ label: 'Pesan Masuk', data: tN, backgroundColor: '#27a9e3', borderRadius: 8 }] },
+            options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true } } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f0f2f6' } }, x: { grid: { display: false } } } }
+        });
+    }
+
+    // status
+    if (!D.jenis.data.length || total(D.jenis.data) === 0) { kosong('cStatus'); } else {
+        new Chart(document.getElementById('cStatus'), {
+            type: 'doughnut',
+            data: { labels: D.jenis.label, datasets: [{ data: D.jenis.data, backgroundColor: ['#27a9e3', '#7c5cff'], borderWidth: 3, borderColor: '#fff', hoverOffset: 10 }] },
+            options: { maintainAspectRatio: false, cutout: '66%', animation: { animateRotate: true, animateScale: true }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true } } } }
+        });
+    }
+
+    // terlaris
+    if (!D.tek.data.length || total(D.tek.data) === 0) { kosong('cTerlaris'); } else {
+        new Chart(document.getElementById('cTerlaris'), {
+            type: 'bar',
+            data: { labels: D.tek.label, datasets: [{ label: 'Proyek', data: D.tek.data, backgroundColor: palet, borderRadius: 8 }] },
+            options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f0f2f6' } }, y: { grid: { display: false } } } }
+        });
+    }
+
+    // kategori
+    if (!D.hari.data.length || total(D.hari.data) === 0) { kosong('cKategori'); } else {
+        new Chart(document.getElementById('cKategori'), {
+            type: 'polarArea',
+            data: { labels: D.hari.label, datasets: [{ data: D.hari.data, backgroundColor: palet.map(function (c) { return c + 'cc'; }), borderWidth: 0 }] },
+            options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true } } }, scales: { r: { ticks: { display: false }, grid: { color: '#eef1f6' } } } }
+        });
+    }
+})();
+</script>
+@endpush

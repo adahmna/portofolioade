@@ -1,0 +1,20 @@
+PASANG LIVE CHAT (backup dulu file yang akan diubah)
+
+1. phpMyAdmin > pilih database website > tab SQL > tempel isi chat.sql > Go.
+
+2. Upload folder app, routes, dan resources ke folder project Laravel.
+   Folder digabung, semua file di dalamnya file baru.
+
+3. routes/web.php, tambahkan di baris paling bawah:
+       require __DIR__.'/chat.php';
+
+4. Layout FRONTEND, tepat sebelum </body>:
+       @include('partials.chat-widget')
+
+5. Layout ADMIN, di daftar menu sidebar, tambahkan setelah item Pesan:
+       ['admin.chat.index','admin.chat.*','mdi-forum','Live Chat'],
+
+6. resources/views/admin/chat.blade.php baris pertama: ganti 'layouts.admin'
+   dengan nama yang sama seperti @extends di halaman Pesan kamu.
+
+7. Kalau ada file bootstrap/cache/routes-v7.php, hapus.
