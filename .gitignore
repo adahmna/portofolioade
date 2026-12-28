@@ -24,3 +24,8 @@ Homestead.yaml
 Thumbs.db
 .env.*
 !.env.example
+# Backup dan database lokal
+/backup-chat/
+/portofolio.sql
+*.bak
+*.bak-*
